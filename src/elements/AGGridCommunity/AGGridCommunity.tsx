@@ -27,6 +27,8 @@ interface RowData {
   quantity: number;
   rate: number;
   vat: number;
+  billable: boolean;
+  notes: string;
 }
 
 interface GridContext {
@@ -188,6 +190,26 @@ const trackDescriptionValidity = () => {
   update();
 };
 
+const placeCaretAtEnd = () => {
+  const input = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+    ".ag-cell-inline-editing input, .ag-cell-inline-editing textarea",
+  );
+  if (!input) {
+    return;
+  }
+
+  // Deferred because AG Grid selects the existing text after this event.
+  setTimeout(() => {
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  });
+};
+
+const handleCellEditingStarted = () => {
+  placeCaretAtEnd();
+  trackDescriptionValidity();
+};
+
 const clearDescriptionEditState = () => {
   document
     .querySelectorAll(".description-edit-live")
@@ -324,6 +346,30 @@ const columnDefs: ColDef<RowData>[] = [
       typeof value === "number" ? value.toFixed(2) : "",
   },
   {
+    field: "billable",
+    headerName: "Billable",
+    cellDataType: "boolean",
+    editable: true,
+    onCellValueChanged: (event: NewValueParams<RowData>) => {
+      (event.context as GridContext).updateRow(event.data.id, {
+        billable: event.newValue,
+      });
+    },
+  },
+  {
+    field: "notes",
+    headerName: "Notes",
+    cellDataType: "text",
+    cellEditor: "agLargeTextCellEditor",
+    cellEditorPopup: true,
+    editable: true,
+    onCellValueChanged: (event: NewValueParams<RowData>) => {
+      (event.context as GridContext).updateRow(event.data.id, {
+        notes: event.newValue,
+      });
+    },
+  },
+  {
     colId: "actions",
     headerName: "Actions",
     pinned: "right",
@@ -341,6 +387,8 @@ function AGGridCommunity() {
       quantity: 0,
       rate: 0,
       vat: 0,
+      billable: false,
+      notes: "",
     },
   ]);
 
@@ -363,7 +411,7 @@ function AGGridCommunity() {
           context={gridContext}
           getRowId={({ data }) => String(data.id)}
           onCellKeyDown={handleTriggerCellKeyDown}
-          onCellEditingStarted={trackDescriptionValidity}
+          onCellEditingStarted={handleCellEditingStarted}
           onCellEditingStopped={clearDescriptionEditState}
           invalidEditValueMode={"block"}
         />
