@@ -267,7 +267,7 @@ const VatSelectRenderer = (params: ICellRendererParams<RowData, number>) => {
 
 const RowActionComponent = (params: ICellRendererParams<RowData>) => {
   return (
-    <ActionPopover size="medium" onClose={() => focusCell(params)}>
+    <ActionPopover onClose={() => focusCell(params)}>
       <ActionPopoverItem icon="email">Email invoice</ActionPopoverItem>
       <ActionPopoverItem icon="print">Print invoice</ActionPopoverItem>
       <ActionPopoverItem
@@ -359,6 +359,8 @@ const columnDefs: ColDef<RowData>[] = [
   {
     field: "notes",
     headerName: "Notes",
+    flex: 1,
+    minWidth: 200,
     cellDataType: "text",
     cellEditor: "agLargeTextCellEditor",
     cellEditorPopup: true,
@@ -410,6 +412,7 @@ function AGGridCommunity() {
           columnDefs={columnDefs}
           context={gridContext}
           getRowId={({ data }) => String(data.id)}
+          rowHeight={45}
           onCellKeyDown={handleTriggerCellKeyDown}
           onCellEditingStarted={handleCellEditingStarted}
           onCellEditingStopped={clearDescriptionEditState}
