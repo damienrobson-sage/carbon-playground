@@ -39,6 +39,11 @@ body {
   border: 2px solid var(--input-validation-border-error);
 }
 
+/* Lets the transparent Select fill its cell edge to edge. */
+.ag-cell.select-cell {
+  padding-inline: 0;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

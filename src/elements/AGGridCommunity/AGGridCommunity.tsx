@@ -227,6 +227,7 @@ const CodeSelectRenderer = (params: ICellRendererParams<RowData, string>) => {
   return (
     <Select
       aria-label={`Code, row ${(node.rowIndex ?? 0) + 1}`}
+      transparent
       value={value ?? ""}
       onChange={(e) => {
         updateRow(data.id, { code: e.target.value });
@@ -250,6 +251,7 @@ const VatSelectRenderer = (params: ICellRendererParams<RowData, number>) => {
   return (
     <Select
       aria-label={`VAT rate, row ${(node.rowIndex ?? 0) + 1}`}
+      transparent
       value={String(value ?? 0)}
       onChange={(e) => {
         updateRow(data.id, { vat: Number(e.target.value) });
@@ -290,6 +292,7 @@ const columnDefs: ColDef<RowData>[] = [
   {
     field: "code",
     headerName: "Code",
+    cellClass: "select-cell",
     suppressKeyboardEvent: suppressTriggerKeyboardEvent,
     cellRenderer: CodeSelectRenderer,
   },
@@ -333,6 +336,7 @@ const columnDefs: ColDef<RowData>[] = [
   {
     field: "vat",
     headerName: "VAT",
+    cellClass: "select-cell",
     suppressKeyboardEvent: suppressTriggerKeyboardEvent,
     cellRenderer: VatSelectRenderer,
   },
@@ -412,7 +416,7 @@ function AGGridCommunity() {
           columnDefs={columnDefs}
           context={gridContext}
           getRowId={({ data }) => String(data.id)}
-          rowHeight={45}
+          // rowHeight={45}
           onCellKeyDown={handleTriggerCellKeyDown}
           onCellEditingStarted={handleCellEditingStarted}
           onCellEditingStopped={clearDescriptionEditState}
