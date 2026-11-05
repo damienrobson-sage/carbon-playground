@@ -5,6 +5,8 @@ import {
   type ICellRendererParams,
   ModuleRegistry,
   type NewValueParams,
+  type RowDataUpdatedEvent,
+  type RowDragEndEvent,
   type SuppressKeyboardEventParams,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
@@ -13,8 +15,9 @@ import {
   ActionPopoverDivider,
   ActionPopoverItem,
 } from "carbon-react/lib/components/action-popover";
+import Button from "carbon-react/lib/components/button";
 import { Option, Select } from "carbon-react/lib/components/select";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import "./AGGridCommunity.css";
 
@@ -33,7 +36,43 @@ interface RowData {
 
 interface GridContext {
   updateRow: (id: number, changes: Partial<RowData>) => void;
+  moveRow: (fromIndex: number, toIndex: number) => void;
 }
+
+type MoveTarget = "up" | "down" | "top" | "bottom";
+
+/** Returns the index a row moves to for a keyboard-accessible move action. */
+const getMoveTargetIndex = (
+  target: MoveTarget,
+  index: number,
+  lastIndex: number,
+): number => {
+  switch (target) {
+    case "up":
+      return Math.max(index - 1, 0);
+    case "down":
+      return Math.min(index + 1, lastIndex);
+    case "top":
+      return 0;
+    case "bottom":
+      return lastIndex;
+  }
+};
+
+const reorderRows = (
+  rows: RowData[],
+  fromIndex: number,
+  toIndex: number,
+): RowData[] => {
+  if (fromIndex === toIndex) return rows;
+  if (fromIndex < 0 || fromIndex >= rows.length) return rows;
+  if (toIndex < 0 || toIndex >= rows.length) return rows;
+
+  const next = [...rows];
+  const [row] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, row);
+  return next;
+};
 
 const CODE_OPTIONS = ["001", "002", "003", "004", "005"];
 const VAT_OPTIONS = [
@@ -216,6 +255,11 @@ const clearDescriptionEditState = () => {
     .forEach((element) => element.remove());
 };
 
+const refreshActionsCells = ({ api }: RowDataUpdatedEvent<RowData>) => {
+  // The Actions menu's move options depend on each row's position.
+  api.refreshCells({ columns: ["actions"], force: true });
+};
+
 const calculateTotal = ({ quantity, rate, vat }: RowData): number =>
   quantity * rate * (1 + vat / 100);
 
@@ -268,6 +312,21 @@ const VatSelectRenderer = (params: ICellRendererParams<RowData, number>) => {
 };
 
 const RowActionComponent = (params: ICellRendererParams<RowData>) => {
+  const { api, context, node } = params;
+  const { moveRow } = context as GridContext;
+  const index = node.rowIndex ?? 0;
+  const lastIndex = api.getDisplayedRowCount() - 1;
+
+  const moveTo = (target: MoveTarget) => {
+    const from = node.rowIndex ?? 0;
+    const to = getMoveTargetIndex(target, from, api.getDisplayedRowCount() - 1);
+    moveRow(from, to);
+
+    // Deferred so the grid has applied the new order and focus can move to the
+    // moved row's actions cell.
+    setTimeout(() => focusCell(params));
+  };
+
   return (
     <ActionPopover onClose={() => focusCell(params)}>
       <ActionPopoverItem icon="email">Email invoice</ActionPopoverItem>
@@ -283,12 +342,44 @@ const RowActionComponent = (params: ICellRendererParams<RowData>) => {
         Delete invoice
       </ActionPopoverItem>
       <ActionPopoverDivider />
+      <ActionPopoverItem
+        disabled={index === 0}
+        icon="arrow_up"
+        onClick={() => moveTo("up")}
+      >
+        Move up
+      </ActionPopoverItem>
+      <ActionPopoverItem
+        disabled={index === lastIndex}
+        icon="arrow_down"
+        onClick={() => moveTo("down")}
+      >
+        Move down
+      </ActionPopoverItem>
+      <ActionPopoverItem disabled={index === 0} onClick={() => moveTo("top")}>
+        Move to top
+      </ActionPopoverItem>
+      <ActionPopoverItem
+        disabled={index === lastIndex}
+        onClick={() => moveTo("bottom")}
+      >
+        Move to bottom
+      </ActionPopoverItem>
+      <ActionPopoverDivider />
       <ActionPopoverItem icon="settings">Manage invoices</ActionPopoverItem>
     </ActionPopover>
   );
 };
 
 const columnDefs: ColDef<RowData>[] = [
+  {
+    colId: "drag",
+    headerName: "Move",
+    rowDrag: true,
+    width: 80,
+    sortable: false,
+    suppressHeaderMenuButton: true,
+  },
   {
     field: "code",
     headerName: "Code",
@@ -385,6 +476,8 @@ const columnDefs: ColDef<RowData>[] = [
 ];
 
 function AGGridCommunity() {
+  const nextId = useRef(1);
+  const [status, setStatus] = useState("");
   const [rowData, setRowData] = useState<RowData[]>([
     {
       id: 1,
@@ -405,11 +498,60 @@ function AGGridCommunity() {
     );
   }, []);
 
-  const gridContext = useMemo<GridContext>(() => ({ updateRow }), [updateRow]);
+  const moveRow = useCallback((fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+    setRowData((prev) => reorderRows(prev, fromIndex, toIndex));
+    setStatus(`Row moved to position ${toIndex + 1}`);
+  }, []);
+
+  // AG Grid reports a drop as an index above or below the row it is over.
+  // Adjust for the source row being removed before it is inserted.
+  const handleRowDragEnd = useCallback(
+    ({ rowsDrop }: RowDragEndEvent<RowData>) => {
+      if (!rowsDrop) return;
+      const { source, overIndex, position } = rowsDrop;
+      const fromIndex = source.rowIndex;
+      if (fromIndex == null || overIndex < 0) return;
+      if (position !== "above" && position !== "below") return;
+
+      const insertAt = overIndex + (position === "below" ? 1 : 0);
+      moveRow(fromIndex, insertAt > fromIndex ? insertAt - 1 : insertAt);
+    },
+    [moveRow],
+  );
+
+  const addRow = () => {
+    nextId.current += 1;
+    const id = nextId.current;
+    setRowData((prev) => [
+      ...prev,
+      {
+        id,
+        code: "",
+        description: "",
+        quantity: 0,
+        rate: 0,
+        vat: 0,
+        billable: false,
+        notes: "",
+      },
+    ]);
+  };
+
+  const gridContext = useMemo<GridContext>(
+    () => ({ updateRow, moveRow }),
+    [updateRow, moveRow],
+  );
 
   return (
     <div>
       <h1>AG Grid Community Component</h1>
+      <Button buttonType="secondary" onClick={addRow}>
+        Add row
+      </Button>
+      <p className="sr-only" role="status">
+        {status}
+      </p>
       <div id="myGrid" style={{ height: "500px" }}>
         <AgGridReact<RowData>
           rowData={rowData}
@@ -420,6 +562,8 @@ function AGGridCommunity() {
           onCellKeyDown={handleTriggerCellKeyDown}
           onCellEditingStarted={handleCellEditingStarted}
           onCellEditingStopped={clearDescriptionEditState}
+          onRowDragEnd={handleRowDragEnd}
+          onRowDataUpdated={refreshActionsCells}
           invalidEditValueMode={"block"}
         />
       </div>
