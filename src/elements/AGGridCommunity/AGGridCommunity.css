@@ -1,0 +1,29 @@
+@import "carbon-react/esm/style/fonts.css";
+@import "./tokens.css";
+
+body {
+  --ag-header-font-family: Sage UI;
+  --ag-header-background-color: var(--button-typical-primary-bg-hover);
+  --ag-header-text-color: white;
+}
+
+/* Matches AG Grid's default invalid-input border, applied to the cell so it also shows while editing. */
+.ag-cell.description-invalid {
+  box-shadow: inset 0 0 0 2px var(--ag-invalid-color);
+}
+
+.ag-cell.description-invalid input {
+  border: 2px solid var(--ag-invalid-color);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
