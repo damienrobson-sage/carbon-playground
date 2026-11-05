@@ -310,6 +310,8 @@ function CheckYourAnswers() {
 
   return (
     <Box>
+      <title>Check Your Answers Component | Carbon Playground</title>
+
       <Typography variant="h1">Check Your Answers Component</Typography>
 
       <Box p={2}>

@@ -36,6 +36,7 @@ const BulkSelection = () => {
 
   return (
     <>
+      <title>Bulk Selection | Carbon Playground</title>
       <h1>Bulk Selection</h1>
 
       <Box

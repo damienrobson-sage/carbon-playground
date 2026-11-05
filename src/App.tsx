@@ -31,6 +31,7 @@ const App = () => {
       gap="var(--spacing100)"
       minWidth="320px"
     >
+      <title>Carbon Playground</title>
       <BrowserRouter>
         <nav style={{ display: "flex", gap: "1rem" }}>
           <Link to="/">Home</Link>

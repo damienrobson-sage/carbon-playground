@@ -545,6 +545,7 @@ function AGGridCommunity() {
 
   return (
     <div>
+      <title>AG Grid Community Component | Carbon Playground</title>
       <h1>AG Grid Community Component</h1>
       <Button buttonType="secondary" onClick={addRow}>
         Add row
