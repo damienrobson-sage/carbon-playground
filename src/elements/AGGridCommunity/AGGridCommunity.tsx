@@ -15,7 +15,7 @@ import {
   ActionPopoverDivider,
   ActionPopoverItem,
 } from "carbon-react/lib/components/action-popover";
-import Button from "carbon-react/lib/components/button";
+import Button from "carbon-react/lib/components/button/__next__";
 import { Option, Select } from "carbon-react/lib/components/select";
 import { useCallback, useMemo, useRef, useState } from "react";
 
@@ -23,6 +23,7 @@ import "./AGGridCommunity.css";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
+// What a row of data looks like
 interface RowData {
   id: number;
   code: string;
@@ -34,11 +35,13 @@ interface RowData {
   notes: string;
 }
 
+// Context passed to cell renderers for updating and moving rows
 interface GridContext {
   updateRow: (id: number, changes: Partial<RowData>) => void;
   moveRow: (fromIndex: number, toIndex: number) => void;
 }
 
+// Possible move targets for keyboard-accessible row reordering
 type MoveTarget = "up" | "down" | "top" | "bottom";
 
 /** Returns the index a row moves to for a keyboard-accessible move action. */
@@ -59,6 +62,7 @@ const getMoveTargetIndex = (
   }
 };
 
+// Manually reorders rows in the grid
 const reorderRows = (
   rows: RowData[],
   fromIndex: number,
@@ -88,6 +92,7 @@ const OPEN_KEYS = new Set(["Enter", " ", "ArrowDown"]);
 /** Elements that open a popup on click: the Carbon Select and ActionPopover. */
 const TRIGGER_SELECTOR = '[role="combobox"], [aria-haspopup]';
 
+// Determines if an event target is a trigger element (Select or ActionPopover)
 const isTriggerTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && target.matches(TRIGGER_SELECTOR);
 
@@ -114,21 +119,30 @@ const suppressTriggerKeyboardEvent = ({
  */
 const handleTriggerCellKeyDown = (event: CellKeyDownEvent<RowData>) => {
   const keyEvent = event.event;
+
+  // Ignore non-keyboard events and non-HTMLElement targets
   if (!(keyEvent instanceof KeyboardEvent)) return;
   if (!(keyEvent.target instanceof HTMLElement)) return;
 
   if (isTriggerTarget(keyEvent.target)) {
+    // If the target is a trigger, handle Escape to return focus to the cell
     if (keyEvent.key === "Escape" && event.rowIndex != null) {
       event.api.setFocusedCell(event.rowIndex, event.column.getColId());
     }
+
+    // Otherwise, let the trigger handle the key event itself
     return;
   }
 
+  // If the key is not one of the open keys, ignore it
   if (!OPEN_KEYS.has(keyEvent.key)) return;
 
+  // Find the trigger element within the cell to open its popup
   const trigger = keyEvent.target.querySelector<HTMLElement>(TRIGGER_SELECTOR);
+  // If no trigger is found, do nothing
   if (!trigger) return;
 
+  // Open the trigger's popup by focusing and clicking it
   keyEvent.preventDefault();
   trigger.focus();
   trigger.click();
@@ -137,9 +151,11 @@ const handleTriggerCellKeyDown = (event: CellKeyDownEvent<RowData>) => {
 /** Returns focus to a cell once its popup has closed. */
 const focusCell = (params: ICellRendererParams<RowData>) => {
   const { api, column, node } = params;
+  // Ensure we have a valid column and row index before attempting to focus
   if (!column || node.rowIndex == null) return;
 
   // Deferred so it runs after the popup has restored its own focus.
+  // The setTimeout ensures this happens asynchronously.
   setTimeout(() => api.setFocusedCell(node.rowIndex!, column.getColId()));
 };
 
@@ -161,13 +177,17 @@ const focusNextCell = (params: ICellRendererParams<RowData>) => {
 
   const displayed = api.getAllDisplayedColumns();
   const next = displayed[displayed.indexOf(column) + 1];
+
+  // If there is no next column, do nothing
   if (!next) return;
 
   setTimeout(() => api.setFocusedCell(node.rowIndex!, next.getColId()));
 };
 
+// Test validation rule for error messages in the description field
 const MIN_DESCRIPTION_LENGTH = 3;
 
+// Returns an error message if the description is invalid, otherwise null
 const getDescriptionError = (
   value: string | null | undefined,
 ): string | null => {
@@ -177,6 +197,7 @@ const getDescriptionError = (
     : null;
 };
 
+// Renders the description cell with an error message for screen readers if invalid
 const DescriptionRenderer = ({
   value,
   node,
@@ -194,22 +215,28 @@ const DescriptionRenderer = ({
   );
 };
 
+// Tracks the validity of the description field while editing and updates the live region for screen readers
 const trackDescriptionValidity = () => {
+  // Find the currently editing description cell and its input element
   const cell = document.querySelector<HTMLElement>(
     '[col-id="description"].ag-cell-inline-editing',
   );
   const input = cell?.querySelector("input");
+  // If either the cell or input is not found, do nothing
   if (!cell || !input) {
     return;
   }
 
+  // Create a live region for screen readers to announce validation errors
   // Created before any error exists, so each inserted message is announced.
   const liveRegion = document.createElement("span");
   liveRegion.className = "sr-only description-edit-live";
   liveRegion.setAttribute("aria-live", "assertive");
   cell.appendChild(liveRegion);
 
+  // Track the ID of the current error message
   let errorId = 0;
+  // Update the live region with the current validation state
   const update = () => {
     const message = getDescriptionError(input.value);
     input.toggleAttribute("invalid", message !== null);
@@ -225,10 +252,16 @@ const trackDescriptionValidity = () => {
     }
   };
 
+  // Remove the live region when the input is removed from the DOM
+  // input.addEventListener("blur", () => {
+  //   liveRegion.remove();
+  // });
+
   input.addEventListener("input", update);
   update();
 };
 
+// Places the caret at the end of the currently editing cell's input element
 const placeCaretAtEnd = () => {
   const input = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
     ".ag-cell-inline-editing input, .ag-cell-inline-editing textarea",
@@ -244,6 +277,7 @@ const placeCaretAtEnd = () => {
   });
 };
 
+// Handles the start of cell editing by placing the caret at the end and tracking description validity
 const handleCellEditingStarted = () => {
   placeCaretAtEnd();
   trackDescriptionValidity();
@@ -255,14 +289,17 @@ const clearDescriptionEditState = () => {
     .forEach((element) => element.remove());
 };
 
+// Refreshes the Actions cells to ensure the move options are correctly displayed based on row position
 const refreshActionsCells = ({ api }: RowDataUpdatedEvent<RowData>) => {
   // The Actions menu's move options depend on each row's position.
   api.refreshCells({ columns: ["actions"], force: true });
 };
 
+// Calculates the total for a row based on quantity, rate, and VAT
 const calculateTotal = ({ quantity, rate, vat }: RowData): number =>
   quantity * rate * (1 + vat / 100);
 
+// Renders a select input for the Code column with available options
 const CodeSelectRenderer = (params: ICellRendererParams<RowData, string>) => {
   const { value, data, context, node } = params;
   const { updateRow } = context as GridContext;
@@ -287,6 +324,7 @@ const CodeSelectRenderer = (params: ICellRendererParams<RowData, string>) => {
   );
 };
 
+// Renders a select input for the VAT column with available options
 const VatSelectRenderer = (params: ICellRendererParams<RowData, number>) => {
   const { value, data, context, node } = params;
   const { updateRow } = context as GridContext;
@@ -311,6 +349,7 @@ const VatSelectRenderer = (params: ICellRendererParams<RowData, number>) => {
   );
 };
 
+// Renders the Actions menu for each row with move and other options
 const RowActionComponent = (params: ICellRendererParams<RowData>) => {
   const { api, context, node } = params;
   const { moveRow } = context as GridContext;
@@ -371,6 +410,7 @@ const RowActionComponent = (params: ICellRendererParams<RowData>) => {
   );
 };
 
+// Defines the column definitions for the AG Grid, including drag, code, description, quantity, rate, VAT, and total columns
 const columnDefs: ColDef<RowData>[] = [
   {
     colId: "drag",
@@ -475,9 +515,12 @@ const columnDefs: ColDef<RowData>[] = [
   },
 ];
 
+// AGGridCommunity component that renders an AG Grid with editable rows, drag-and-drop, and custom cell renderers.
 function AGGridCommunity() {
+  // Ref to keep track of the next row ID for new rows
   const nextId = useRef(1);
   const [status, setStatus] = useState("");
+  // State to keep track of the row data in the grid
   const [rowData, setRowData] = useState<RowData[]>([
     {
       id: 1,
@@ -498,6 +541,7 @@ function AGGridCommunity() {
     );
   }, []);
 
+  // Callback to move a row from one index to another within the grid
   const moveRow = useCallback((fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
     setRowData((prev) => reorderRows(prev, fromIndex, toIndex));
@@ -520,6 +564,7 @@ function AGGridCommunity() {
     [moveRow],
   );
 
+  // Adds a new row to the grid with default values
   const addRow = () => {
     nextId.current += 1;
     const id = nextId.current;
@@ -538,6 +583,7 @@ function AGGridCommunity() {
     ]);
   };
 
+  // Memoized context object for the grid, providing update and move row callbacks
   const gridContext = useMemo<GridContext>(
     () => ({ updateRow, moveRow }),
     [updateRow, moveRow],
@@ -547,7 +593,7 @@ function AGGridCommunity() {
     <div>
       <title>AG Grid Community Component | Carbon Playground</title>
       <h1>AG Grid Community Component</h1>
-      <Button buttonType="secondary" onClick={addRow}>
+      <Button variantType="secondary" onClick={addRow} mb={2}>
         Add row
       </Button>
       <p className="sr-only" role="status">
@@ -559,7 +605,6 @@ function AGGridCommunity() {
           columnDefs={columnDefs}
           context={gridContext}
           getRowId={({ data }) => String(data.id)}
-          // rowHeight={45}
           onCellKeyDown={handleTriggerCellKeyDown}
           onCellEditingStarted={handleCellEditingStarted}
           onCellEditingStopped={clearDescriptionEditState}
@@ -568,7 +613,6 @@ function AGGridCommunity() {
           invalidEditValueMode={"block"}
         />
       </div>
-      <div>{JSON.stringify(rowData)}</div>
     </div>
   );
 }
