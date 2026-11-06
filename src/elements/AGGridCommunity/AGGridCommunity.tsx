@@ -609,11 +609,15 @@ function AGGridCommunity() {
     });
   }, [showErrors]);
 
+  // Rows with a description error, with their position for display
+  const errorRows = rowData.flatMap((row, index) => {
+    const error = getDescriptionError(row.description);
+    return error ? [{ row, index, error }] : [];
+  });
+
   // Validates all rows on save. Errors are only shown once Save finds invalid data
   const handleSave = () => {
-    const invalidRows = rowData.filter(
-      (row) => getDescriptionError(row.description) !== null,
-    );
+    const invalidRows = errorRows.map(({ row }) => row);
 
     if (invalidRows.length === 0) {
       setShowErrors(false);
@@ -664,14 +668,24 @@ function AGGridCommunity() {
       <Button variantType="primary" onClick={handleSave} mt={2}>
         Save
       </Button>
-      {/* Debugging only: lists the errors currently shown on the grid */}
-      <div id="debug-errors">
-        {showErrors &&
-          rowData.map((row, index) => {
-            const error = getDescriptionError(row.description);
-            return error ? <div key={row.id}>{`Row ${index + 1}: ${error}`}</div> : null;
-          })}
-      </div>
+      {/* Debugging only: shows the errors currently displayed and the data that would be saved */}
+      <section className="output-panel" aria-label="Output">
+        <h2 className="output-panel-heading">Output</h2>
+        {showErrors && errorRows.length > 0 && (
+          <div className="output-panel-errors">
+            <h3>Errors ({errorRows.length})</h3>
+            <ul>
+              {errorRows.map(({ row, index, error }) => (
+                <li key={row.id}>{`Row ${index + 1}: ${error}`}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <h3>Data</h3>
+        <pre className="output-panel-data">
+          {JSON.stringify(rowData, null, 2)}
+        </pre>
+      </section>
     </div>
   );
 }
