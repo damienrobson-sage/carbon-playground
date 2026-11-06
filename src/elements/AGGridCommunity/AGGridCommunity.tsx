@@ -1,7 +1,9 @@
 import {
   AllCommunityModule,
+  type CellEditingStartedEvent,
   type CellKeyDownEvent,
   type ColDef,
+  type GridApi,
   type ICellRendererParams,
   ModuleRegistry,
   type NewValueParams,
@@ -17,7 +19,7 @@ import {
 } from "carbon-react/lib/components/action-popover";
 import Button from "carbon-react/lib/components/button/__next__";
 import { Option, Select } from "carbon-react/lib/components/select";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import "./AGGridCommunity.css";
 
@@ -39,6 +41,8 @@ interface RowData {
 interface GridContext {
   updateRow: (id: number, changes: Partial<RowData>) => void;
   moveRow: (fromIndex: number, toIndex: number) => void;
+  // Cell errors are only shown after Save has been pressed with invalid data
+  showErrors: boolean;
 }
 
 // Possible move targets for keyboard-accessible row reordering
@@ -192,7 +196,7 @@ const getDescriptionError = (
   value: string | null | undefined,
 ): string | null => {
   const text = (value ?? "").trim();
-  return text.length > 0 && text.length < MIN_DESCRIPTION_LENGTH
+  return text.length < MIN_DESCRIPTION_LENGTH
     ? `Description must be at least ${MIN_DESCRIPTION_LENGTH} characters`
     : null;
 };
@@ -201,8 +205,10 @@ const getDescriptionError = (
 const DescriptionRenderer = ({
   value,
   node,
+  context,
 }: ICellRendererParams<RowData, string>) => {
-  const error = getDescriptionError(value);
+  const { showErrors } = context as GridContext;
+  const error = showErrors ? getDescriptionError(value) : null;
 
   return (
     <>
@@ -215,8 +221,8 @@ const DescriptionRenderer = ({
   );
 };
 
-// Tracks the validity of the description field while editing and updates the live region for screen readers
-const trackDescriptionValidity = () => {
+// While editing, tracks the validity of the description field once errors are shown and updates the live region for screen readers
+const trackDescriptionValidity = (showErrors: boolean) => {
   // Find the currently editing description cell and its input element
   const cell = document.querySelector<HTMLElement>(
     '[col-id="description"].ag-cell-inline-editing',
@@ -238,7 +244,7 @@ const trackDescriptionValidity = () => {
   let errorId = 0;
   // Update the live region with the current validation state
   const update = () => {
-    const message = getDescriptionError(input.value);
+    const message = showErrors ? getDescriptionError(input.value) : null;
     input.toggleAttribute("invalid", message !== null);
     cell.classList.toggle("description-invalid", message !== null);
 
@@ -278,9 +284,11 @@ const placeCaretAtEnd = () => {
 };
 
 // Handles the start of cell editing by placing the caret at the end and tracking description validity
-const handleCellEditingStarted = () => {
+const handleCellEditingStarted = ({
+  context,
+}: CellEditingStartedEvent<RowData>) => {
   placeCaretAtEnd();
-  trackDescriptionValidity();
+  trackDescriptionValidity((context as GridContext).showErrors);
 };
 
 const clearDescriptionEditState = () => {
@@ -434,7 +442,9 @@ const columnDefs: ColDef<RowData>[] = [
     editable: true,
     cellRenderer: DescriptionRenderer,
     cellClassRules: {
-      "description-invalid": ({ value }) => getDescriptionError(value) !== null,
+      "description-invalid": ({ value, context }) =>
+        (context as GridContext).showErrors &&
+        getDescriptionError(value) !== null,
     },
     onCellValueChanged: (event: NewValueParams<RowData>) => {
       (event.context as GridContext).updateRow(event.data.id, {
@@ -519,7 +529,9 @@ const columnDefs: ColDef<RowData>[] = [
 function AGGridCommunity() {
   // Ref to keep track of the next row ID for new rows
   const nextId = useRef(1);
+  const gridApi = useRef<GridApi<RowData> | null>(null);
   const [status, setStatus] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
   // State to keep track of the row data in the grid
   const [rowData, setRowData] = useState<RowData[]>([
     {
@@ -585,9 +597,42 @@ function AGGridCommunity() {
 
   // Memoized context object for the grid, providing update and move row callbacks
   const gridContext = useMemo<GridContext>(
-    () => ({ updateRow, moveRow }),
-    [updateRow, moveRow],
+    () => ({ updateRow, moveRow, showErrors }),
+    [updateRow, moveRow, showErrors],
   );
+
+  // Changing the context does not re-render cells, so refresh the description cells whenever error visibility changes
+  useEffect(() => {
+    gridApi.current?.refreshCells({
+      columns: ["description"],
+      force: true,
+    });
+  }, [showErrors]);
+
+  // Validates all rows on save. Errors are only shown once Save finds invalid data
+  const handleSave = () => {
+    const invalidRows = rowData.filter(
+      (row) => getDescriptionError(row.description) !== null,
+    );
+
+    if (invalidRows.length === 0) {
+      setShowErrors(false);
+      setStatus("Changes saved");
+      return;
+    }
+
+    setShowErrors(true);
+    setStatus(
+      `${invalidRows.length} ${invalidRows.length === 1 ? "row has" : "rows have"} errors. Fix them and save again.`,
+    );
+
+    // Move focus to the first invalid description cell so keyboard users can fix it
+    const api = gridApi.current;
+    const rowIndex = api?.getRowNode(String(invalidRows[0].id))?.rowIndex;
+    if (api && rowIndex != null) {
+      api.setFocusedCell(rowIndex, "description");
+    }
+  };
 
   return (
     <div>
@@ -601,6 +646,9 @@ function AGGridCommunity() {
       </p>
       <div id="myGrid" style={{ height: "500px" }}>
         <AgGridReact<RowData>
+          onGridReady={({ api }) => {
+            gridApi.current = api;
+          }}
           rowData={rowData}
           columnDefs={columnDefs}
           context={gridContext}
@@ -613,8 +661,18 @@ function AGGridCommunity() {
           invalidEditValueMode={"block"}
         />
       </div>
+      <Button variantType="primary" onClick={handleSave} mt={2}>
+        Save
+      </Button>
+      {/* Debugging only: lists the errors currently shown on the grid */}
+      <div id="debug-errors">
+        {showErrors &&
+          rowData.map((row, index) => {
+            const error = getDescriptionError(row.description);
+            return error ? <div key={row.id}>{`Row ${index + 1}: ${error}`}</div> : null;
+          })}
+      </div>
     </div>
   );
 }
-
 export default AGGridCommunity;
