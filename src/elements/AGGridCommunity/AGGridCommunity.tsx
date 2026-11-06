@@ -84,10 +84,10 @@ const reorderRows = (
 
 const CODE_OPTIONS = ["001", "002", "003", "004", "005"];
 const VAT_OPTIONS = [
-  { value: "0", label: "0%" },
   { value: "20", label: "20%" },
-  { value: "5", label: "5%" },
   { value: "10", label: "10%" },
+  { value: "5", label: "5%" },
+  { value: "0", label: "0%" },
 ];
 
 /** Keys that open a Select when its grid cell is focused. */
@@ -237,7 +237,6 @@ const trackDescriptionValidity = (showErrors: boolean) => {
   // Created before any error exists, so each inserted message is announced.
   const liveRegion = document.createElement("span");
   liveRegion.className = "sr-only description-edit-live";
-  liveRegion.setAttribute("aria-live", "assertive");
   cell.appendChild(liveRegion);
 
   // Track the ID of the current error message
@@ -283,12 +282,27 @@ const placeCaretAtEnd = () => {
   });
 };
 
+const setEditorAriaLabel = ({ colDef }: { colDef: ColDef }) => {
+  const label = colDef.headerName;
+  if (!label) return;
+
+  // Deferred because AG Grid applies its own "Input Editor" label after this event
+  setTimeout(() => {
+    document
+      .querySelector<HTMLElement>(
+        `[col-id="${colDef.field}"] input, [col-id="${colDef.field}"] textarea`,
+      )
+      ?.setAttribute("aria-label", label);
+  });
+};
+
 // Handles the start of cell editing by placing the caret at the end and tracking description validity
-const handleCellEditingStarted = ({
-  context,
-}: CellEditingStartedEvent<RowData>) => {
+const handleCellEditingStarted = (event: CellEditingStartedEvent) => {
   placeCaretAtEnd();
-  trackDescriptionValidity((context as GridContext).showErrors);
+  trackDescriptionValidity((event.context as GridContext).showErrors);
+  setEditorAriaLabel({
+    colDef: event.colDef,
+  });
 };
 
 const clearDescriptionEditState = () => {
@@ -440,6 +454,7 @@ const columnDefs: ColDef<RowData>[] = [
     headerName: "Description",
     cellDataType: "text",
     editable: true,
+
     cellRenderer: DescriptionRenderer,
     cellClassRules: {
       "description-invalid": ({ value, context }) =>
@@ -528,7 +543,7 @@ const columnDefs: ColDef<RowData>[] = [
 // AGGridCommunity component that renders an AG Grid with editable rows, drag-and-drop, and custom cell renderers.
 function AGGridCommunity() {
   // Ref to keep track of the next row ID for new rows
-  const nextId = useRef(1);
+  const nextId = useRef(13);
   const gridApi = useRef<GridApi<RowData> | null>(null);
   const [status, setStatus] = useState("");
   const [showErrors, setShowErrors] = useState(false);
@@ -536,10 +551,130 @@ function AGGridCommunity() {
   const [rowData, setRowData] = useState<RowData[]>([
     {
       id: 1,
-      code: "",
-      description: "",
-      quantity: 0,
-      rate: 0,
+      code: "001",
+      description: "Consulting services",
+      quantity: 10,
+      rate: 75,
+      vat: 20,
+      billable: true,
+      notes: "Discovery workshops",
+    },
+    {
+      id: 2,
+      code: "002",
+      description: "Software licence",
+      quantity: 2,
+      rate: 120,
+      vat: 20,
+      billable: true,
+      notes: "Annual subscription",
+    },
+    {
+      id: 3,
+      code: "003",
+      description: "Office supplies",
+      quantity: 5,
+      rate: 14.5,
+      vat: 0,
+      billable: false,
+      notes: "",
+    },
+    {
+      id: 4,
+      code: "004",
+      description: "Website hosting",
+      quantity: 12,
+      rate: 15,
+      vat: 20,
+      billable: true,
+      notes: "Monthly plan",
+    },
+    {
+      id: 5,
+      code: "005",
+      description: "Travel expenses",
+      quantity: 1,
+      rate: 245.8,
+      vat: 0,
+      billable: true,
+      notes: "Train tickets to client site",
+    },
+    {
+      id: 6,
+      code: "001",
+      description: "Project management",
+      quantity: 8,
+      rate: 65,
+      vat: 20,
+      billable: true,
+      notes: "",
+    },
+    {
+      id: 7,
+      code: "002",
+      description: "Print materials",
+      quantity: 150,
+      rate: 0.35,
+      vat: 5,
+      billable: false,
+      notes: "A4 brochures",
+    },
+    {
+      id: 8,
+      code: "003",
+      description: "Hardware maintenance",
+      quantity: 3,
+      rate: 90,
+      vat: 20,
+      billable: true,
+      notes: "Quarterly service",
+    },
+    {
+      id: 9,
+      code: "004",
+      description: "Training workshop",
+      quantity: 2,
+      rate: 350,
+      vat: 10,
+      billable: true,
+      notes: "Half-day sessions",
+    },
+    {
+      id: 10,
+      code: "005",
+      description: "Catering",
+      quantity: 20,
+      rate: 12,
+      vat: 10,
+      billable: false,
+      notes: "",
+    },
+    {
+      id: 11,
+      code: "001",
+      description: "Domain renewal",
+      quantity: 1,
+      rate: 18,
+      vat: 20,
+      billable: false,
+      notes: "Renews every 12 months",
+    },
+    {
+      id: 12,
+      code: "002",
+      description: "Design revisions",
+      quantity: 4,
+      rate: 55,
+      vat: 20,
+      billable: true,
+      notes: "Round two feedback",
+    },
+    {
+      id: 13,
+      code: "003",
+      description: "Postage",
+      quantity: 6,
+      rate: 3.2,
       vat: 0,
       billable: false,
       notes: "",
@@ -689,4 +824,5 @@ function AGGridCommunity() {
     </div>
   );
 }
+
 export default AGGridCommunity;

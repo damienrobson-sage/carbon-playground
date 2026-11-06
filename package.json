@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ag-grid-community/locale": "^36.3.0",
     "@sage/design-tokens": "^4.35.0",
     "@sage/design-tokens-fusion": "npm:@sage/design-tokens@^17.7.0",
     "ag-grid-community": "^36.3.0",
