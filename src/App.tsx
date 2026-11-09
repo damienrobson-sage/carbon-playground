@@ -24,32 +24,34 @@ function Home() {
 
 const App = () => {
   return (
-    <Box
-      margin="var(--spacing200)"
-      display="flex"
-      flexDirection="column"
-      gap="var(--spacing100)"
-      minWidth="320px"
-    >
-      <title>Carbon Playground</title>
-      <BrowserRouter>
-        <nav style={{ display: "flex", gap: "1rem" }}>
-          <Link to="/">Home</Link>
-          <Link to="/bulk-selection">Bulk Selection</Link>
-          <Link to="/check-your-answers">Check Your Answers</Link>
-          <Link to="/form-errors">Form Errors</Link>
-          <Link to="/ag-grid-community">AG Grid Community</Link>
-        </nav>
+    <main>
+      <Box
+        margin="var(--spacing200)"
+        display="flex"
+        flexDirection="column"
+        gap="var(--spacing100)"
+        minWidth="320px"
+      >
+        <title>Carbon Playground</title>
+        <BrowserRouter>
+          <nav style={{ display: "flex", gap: "1rem" }}>
+            <Link to="/">Home</Link>
+            <Link to="/bulk-selection">Bulk Selection</Link>
+            <Link to="/check-your-answers">Check Your Answers</Link>
+            <Link to="/form-errors">Form Errors</Link>
+            <Link to="/ag-grid-community">AG Grid Community</Link>
+          </nav>
 
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/bulk-selection" element={<BulkSelection />} />
-          <Route path="/check-your-answers" element={<CheckYourAnswers />} />
-          <Route path="/form-errors" element={<FormErrors />} />
-          <Route path="/ag-grid-community" element={<AGGridCommunity />} />
-        </Routes>
-      </BrowserRouter>
-    </Box>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/bulk-selection" element={<BulkSelection />} />
+            <Route path="/check-your-answers" element={<CheckYourAnswers />} />
+            <Route path="/form-errors" element={<FormErrors />} />
+            <Route path="/ag-grid-community" element={<AGGridCommunity />} />
+          </Routes>
+        </BrowserRouter>
+      </Box>
+    </main>
   );
 };
 

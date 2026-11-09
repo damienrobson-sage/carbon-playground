@@ -19,7 +19,15 @@ import {
 } from "carbon-react/lib/components/action-popover";
 import Button from "carbon-react/lib/components/button/__next__";
 import { Option, Select } from "carbon-react/lib/components/select";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Textbox from "carbon-react/lib/components/textbox";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import "./AGGridCommunity.css";
 
@@ -201,69 +209,120 @@ const getDescriptionError = (
     : null;
 };
 
-// Renders the description cell with an error message for screen readers if invalid
-const DescriptionRenderer = ({
-  value,
-  node,
-  context,
-}: ICellRendererParams<RowData, string>) => {
-  const { showErrors } = context as GridContext;
-  const error = showErrors ? getDescriptionError(value) : null;
-
-  return (
-    <>
-      <span>{value}</span>
-      {/* The live region stays mounted. Each value gets its own keyed message, so a repeated error is re-announced. */}
-      <span className="sr-only">
-        {error && <span key={`${node.id}-${value}`}>{error}</span>}
-      </span>
-    </>
-  );
+/** Let the Textbox handle text selection and caret keys; Tab navigates the grid. */
+const suppressTextboxKeyboardEvent = ({
+  event,
+}: SuppressKeyboardEventParams): boolean => {
+  if (event.target instanceof HTMLInputElement) return event.key !== "Tab";
+  return event.key === "Enter" || event.key === "F2";
 };
 
-// While editing, tracks the validity of the description field once errors are shown and updates the live region for screen readers
-const trackDescriptionValidity = (showErrors: boolean) => {
-  // Find the currently editing description cell and its input element
-  const cell = document.querySelector<HTMLElement>(
-    '[col-id="description"].ag-cell-inline-editing',
+/** Enter or F2 moves from the cell into its embedded Textbox. */
+const handleTextboxCellKeyDown = (event: CellKeyDownEvent<RowData>) => {
+  const keyEvent = event.event;
+  if (!(keyEvent instanceof KeyboardEvent)) return;
+  if (!(keyEvent.target instanceof HTMLElement)) return;
+  if (keyEvent.target instanceof HTMLInputElement) return;
+  if (keyEvent.key !== "Enter" && keyEvent.key !== "F2") return;
+
+  const input = keyEvent.target.querySelector<HTMLInputElement>(
+    ".carbon-textbox-cell input",
   );
-  const input = cell?.querySelector("input");
-  // If either the cell or input is not found, do nothing
-  if (!cell || !input) {
-    return;
+  if (!input) return;
+  keyEvent.preventDefault();
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+};
+
+// Keeps numeric drafts (e.g. "1." or "-") without putting strings in row data.
+const CarbonTextboxRenderer = (
+  params: ICellRendererParams<RowData, string | number>,
+) => {
+  const { value, data, colDef, context, node } = params;
+  const { showErrors, updateRow } = context as GridContext;
+  const errorId = useId();
+  const [draft, setDraft] = useState({ value, text: String(value ?? "") });
+
+  // Renderers can be refreshed or reused by the grid after external data changes.
+  if (draft.value !== value) {
+    const matchesNumericValue =
+      typeof value === "number" &&
+      draft.text.trim() !== "" &&
+      Number(draft.text) === value;
+    setDraft({
+      value,
+      text: matchesNumericValue ? draft.text : String(value ?? ""),
+    });
   }
 
-  // Create a live region for screen readers to announce validation errors
-  // Created before any error exists, so each inserted message is announced.
-  const liveRegion = document.createElement("span");
-  liveRegion.className = "sr-only description-edit-live";
-  cell.appendChild(liveRegion);
+  const field = colDef?.field;
+  if (
+    !data ||
+    !colDef ||
+    (field !== "description" && field !== "quantity" && field !== "rate")
+  ) {
+    return null;
+  }
 
-  // Track the ID of the current error message
-  let errorId = 0;
-  // Update the live region with the current validation state
-  const update = () => {
-    const message = showErrors ? getDescriptionError(input.value) : null;
-    input.toggleAttribute("invalid", message !== null);
-    cell.classList.toggle("description-invalid", message !== null);
+  const numeric = colDef.cellDataType === "number";
+  const error =
+    showErrors && field === "description"
+      ? getDescriptionError(draft.text)
+      : null;
+  const cellLabel = `${colDef.headerName ?? field}, row ${(node.rowIndex ?? 0) + 1}`;
 
-    liveRegion.replaceChildren();
-    if (message) {
-      errorId += 1;
-      const error = document.createElement("span");
-      error.id = `description-error-${errorId}`;
-      error.textContent = message;
-      liveRegion.appendChild(error);
-    }
-  };
-
-  // Remove the live region when the input is removed from the DOM
-  // input.addEventListener("blur", () => {
-  //   liveRegion.remove();
-  // });
-
-  input.addEventListener("input", update);
-  update();
+  return (
+    <div className="carbon-textbox-cell">
+      {/* Gives the gridcell a name for screen readers, as AG Grid does not name it */}
+      <span className="sr-only">{cellLabel}</span>
+      <Textbox
+        aria-label={cellLabel}
+        aria-describedby={error ? errorId : undefined}
+        aria-invalid={!!error}
+        error={!!error}
+        size="small"
+        mb={0}
+        tabIndex={-1}
+        inputMode={numeric ? "decimal" : undefined}
+        align={numeric ? "right" : "left"}
+        value={draft.text}
+        onChange={(event) => {
+          const text = event.target.value;
+          if (field === "description") {
+            setDraft({ value, text });
+            updateRow(data.id, { description: text });
+          } else {
+            const number = Number(text);
+            if (text.trim() && Number.isFinite(number)) {
+              setDraft({ value, text });
+              updateRow(data.id, { [field]: number });
+            } else {
+              setDraft({ value, text });
+            }
+          }
+        }}
+        onBlur={() => {
+          // Clearing a numeric field commits zero; incomplete numbers revert.
+          if (numeric && !draft.text.trim()) {
+            setDraft({ value: 0, text: "0" });
+            updateRow(data.id, { [field]: 0 });
+          } else {
+            setDraft({ value, text: String(value ?? "") });
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            focusCell(params);
+          }
+        }}
+      />
+      <span id={errorId} className="sr-only" role="alert">
+        {error && <span key={draft.text}>{error}</span>}
+      </span>
+    </div>
+  );
 };
 
 // Places the caret at the end of the currently editing cell's input element
@@ -296,19 +355,12 @@ const setEditorAriaLabel = ({ colDef }: { colDef: ColDef }) => {
   });
 };
 
-// Handles the start of cell editing by placing the caret at the end and tracking description validity
+// Labels the remaining AG Grid editors and places the caret at the end.
 const handleCellEditingStarted = (event: CellEditingStartedEvent) => {
   placeCaretAtEnd();
-  trackDescriptionValidity((event.context as GridContext).showErrors);
   setEditorAriaLabel({
     colDef: event.colDef,
   });
-};
-
-const clearDescriptionEditState = () => {
-  document
-    .querySelectorAll(".description-edit-live")
-    .forEach((element) => element.remove());
 };
 
 // Refreshes the Actions cells to ensure the move options are correctly displayed based on row position
@@ -327,22 +379,27 @@ const CodeSelectRenderer = (params: ICellRendererParams<RowData, string>) => {
   const { updateRow } = context as GridContext;
   if (!data) return null;
 
+  const cellLabel = `Code, row ${(node.rowIndex ?? 0) + 1}`;
+
   return (
-    <Select
-      aria-label={`Code, row ${(node.rowIndex ?? 0) + 1}`}
-      transparent
-      value={value ?? ""}
-      onChange={(e) => {
-        updateRow(data.id, { code: e.target.value });
-        if (isConfirmedSelection(e)) focusNextCell(params);
-      }}
-    >
-      {CODE_OPTIONS.map((code) => (
-        <Option key={code} value={code} text={code}>
-          {code}
-        </Option>
-      ))}
-    </Select>
+    <>
+      <span className="sr-only">{cellLabel}</span>
+      <Select
+        aria-label={cellLabel}
+        transparent
+        value={value ?? ""}
+        onChange={(e) => {
+          updateRow(data.id, { code: e.target.value });
+          if (isConfirmedSelection(e)) focusNextCell(params);
+        }}
+      >
+        {CODE_OPTIONS.map((code) => (
+          <Option key={code} value={code} text={code}>
+            {code}
+          </Option>
+        ))}
+      </Select>
+    </>
   );
 };
 
@@ -352,22 +409,27 @@ const VatSelectRenderer = (params: ICellRendererParams<RowData, number>) => {
   const { updateRow } = context as GridContext;
   if (!data) return null;
 
+  const cellLabel = `VAT rate, row ${(node.rowIndex ?? 0) + 1}`;
+
   return (
-    <Select
-      aria-label={`VAT rate, row ${(node.rowIndex ?? 0) + 1}`}
-      transparent
-      value={String(value ?? 0)}
-      onChange={(e) => {
-        updateRow(data.id, { vat: Number(e.target.value) });
-        if (isConfirmedSelection(e)) focusNextCell(params);
-      }}
-    >
-      {VAT_OPTIONS.map(({ value: optionValue, label }) => (
-        <Option key={optionValue} value={optionValue} text={label}>
-          {label}
-        </Option>
-      ))}
-    </Select>
+    <>
+      <span className="sr-only">{cellLabel}</span>
+      <Select
+        aria-label={cellLabel}
+        transparent
+        value={String(value ?? 0)}
+        onChange={(e) => {
+          updateRow(data.id, { vat: Number(e.target.value) });
+          if (isConfirmedSelection(e)) focusNextCell(params);
+        }}
+      >
+        {VAT_OPTIONS.map(({ value: optionValue, label }) => (
+          <Option key={optionValue} value={optionValue} text={label}>
+            {label}
+          </Option>
+        ))}
+      </Select>
+    </>
   );
 };
 
@@ -453,41 +515,22 @@ const columnDefs: ColDef<RowData>[] = [
     field: "description",
     headerName: "Description",
     cellDataType: "text",
-    editable: true,
-
-    cellRenderer: DescriptionRenderer,
-    cellClassRules: {
-      "description-invalid": ({ value, context }) =>
-        (context as GridContext).showErrors &&
-        getDescriptionError(value) !== null,
-    },
-    onCellValueChanged: (event: NewValueParams<RowData>) => {
-      (event.context as GridContext).updateRow(event.data.id, {
-        description: event.newValue,
-      });
-    },
+    editable: false,
+    cellClass: "input-cell",
+    cellRenderer: CarbonTextboxRenderer,
+    suppressKeyboardEvent: suppressTextboxKeyboardEvent,
   },
   {
     field: "quantity",
     headerName: "Quantity",
     cellDataType: "number",
     editable: true,
-    onCellValueChanged: (event: NewValueParams<RowData>) => {
-      (event.context as GridContext).updateRow(event.data.id, {
-        quantity: event.newValue,
-      });
-    },
   },
   {
     field: "rate",
     headerName: "Rate",
     cellDataType: "number",
     editable: true,
-    onCellValueChanged: (event: NewValueParams<RowData>) => {
-      (event.context as GridContext).updateRow(event.data.id, {
-        rate: event.newValue,
-      });
-    },
   },
   {
     field: "vat",
@@ -788,13 +831,19 @@ function AGGridCommunity() {
           onGridReady={({ api }) => {
             gridApi.current = api;
           }}
+          // Needed for mobile. Ensures all columns are rendered even if they are not visible in the viewport.
+          suppressColumnVirtualisation
+          ensureDomOrder
           rowData={rowData}
           columnDefs={columnDefs}
           context={gridContext}
           getRowId={({ data }) => String(data.id)}
-          onCellKeyDown={handleTriggerCellKeyDown}
+          onCellKeyDown={(event) => {
+            if (!("column" in event)) return;
+            handleTriggerCellKeyDown(event);
+            handleTextboxCellKeyDown(event);
+          }}
           onCellEditingStarted={handleCellEditingStarted}
-          onCellEditingStopped={clearDescriptionEditState}
           onRowDragEnd={handleRowDragEnd}
           onRowDataUpdated={refreshActionsCells}
           invalidEditValueMode={"block"}

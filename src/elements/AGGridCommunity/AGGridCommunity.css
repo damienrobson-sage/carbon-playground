@@ -30,18 +30,21 @@ body {
   color: var(--ag-header-foreground-color);
 }
 
-/* Matches AG Grid's default invalid-input border, applied to the cell so it also shows while editing. */
-.ag-cell.description-invalid {
-  box-shadow: inset 0 0 0 2px var(--input-validation-border-error);
-}
-
-.ag-cell.description-invalid input {
-  border: 2px solid var(--input-validation-border-error);
-}
-
-/* Lets the transparent Select fill its cell edge to edge. */
-.ag-cell.select-cell {
+/* Lets Carbon controls fill their cells edge to edge. */
+.ag-cell.select-cell,
+.ag-cell.input-cell {
   padding-inline: 0;
+}
+
+.carbon-textbox-cell {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+}
+
+.carbon-textbox-cell > [data-component="text-input"] {
+  width: 100%;
 }
 
 /* Debug output panel shown below the grid: current errors and the data that would be saved. */
