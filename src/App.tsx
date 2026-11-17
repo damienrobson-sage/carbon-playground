@@ -1,11 +1,10 @@
 import Box from "carbon-react/esm/components/box";
 import Typography from "carbon-react/esm/components/typography";
-import Message from "carbon-react/esm/components/message";
 import {
   VerticalMenu,
   VerticalMenuItem,
 } from "carbon-react/lib/components/vertical-menu";
-import { BrowserRouter, Routes, Route, Link, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 
 import BulkSelection from "./elements/BulkSelection";
 import CheckYourAnswers from "./elements/CheckYourAnswers";
@@ -13,17 +12,53 @@ import FormErrors from "./elements/FormErrors";
 import AGGridCommunity from "./elements/AGGridCommunity/AGGridCommunity";
 import TreeViewItemComponent from "./elements/TreeView/TreeView";
 
+const demos = [
+  {
+    title: "Bulk Selection",
+    to: "/bulk-selection",
+    description: "Selecting and acting on multiple rows at once.",
+  },
+  {
+    title: "Check Your Answers",
+    to: "/check-your-answers",
+    description: "Reviewing entered form data before submission.",
+  },
+  {
+    title: "Form Errors",
+    to: "/form-errors",
+    description: "Displaying and summarising form validation errors.",
+  },
+  {
+    title: "AG Grid Community",
+    to: "/ag-grid-community",
+    description: "Data grid integration with the AG Grid Community edition.",
+  },
+  {
+    title: "Tree View",
+    to: "/tree-view",
+    description: "Hierarchical, expandable tree of items.",
+  },
+];
+
 function Home() {
   return (
     <>
-      <h2>Home</h2>
-      <Typography variant="h3">Hello Carbon 👋</Typography>
-      <Message variant="warning">
-        <Typography variant="b" m={0}>
-          Edit the <code>package.json</code> file manually and reinstall to
-          update the versions of any packages if needed.
-        </Typography>
-      </Message>
+      <Typography variant="h2" mb={2}>
+        Carbon Playground
+      </Typography>
+      <Typography variant="b">
+        A sandbox for trying out Carbon components and patterns. Pick a demo
+        from the menu or from the list below.
+      </Typography>
+      <ul>
+        {demos
+          .sort((a, b) => a.title.localeCompare(b.title))
+          .map((demo) => (
+            <li key={demo.to}>
+              <Link to={demo.to}>{demo.title}</Link> — {demo.description}
+            </li>
+          ))}
+      </ul>
     </>
   );
 }
@@ -53,36 +88,16 @@ const App = () => {
                     Carbon Playground
                   </Typography>
                 </Box>
-                <VerticalMenuItem
-                  title="Home"
-                  component={Link}
-                  to="/"
-                ></VerticalMenuItem>
-                <VerticalMenuItem
-                  title="Bulk Selection"
-                  component={Link}
-                  to="/bulk-selection"
-                ></VerticalMenuItem>
-                <VerticalMenuItem
-                  title="Check Your Answers"
-                  component={Link}
-                  to="/check-your-answers"
-                ></VerticalMenuItem>
-                <VerticalMenuItem
-                  title="Form Errors"
-                  component={Link}
-                  to="/form-errors"
-                ></VerticalMenuItem>
-                <VerticalMenuItem
-                  title="AG Grid Community"
-                  component={Link}
-                  to="/ag-grid-community"
-                ></VerticalMenuItem>
-                <VerticalMenuItem
-                  title="Tree View"
-                  component={Link}
-                  to="/tree-view"
-                ></VerticalMenuItem>
+                {demos
+                  .sort((a, b) => a.title.localeCompare(b.title))
+                  .map((demo) => (
+                    <VerticalMenuItem
+                      key={demo.to}
+                      title={demo.title}
+                      component={Link}
+                      to={demo.to}
+                    ></VerticalMenuItem>
+                  ))}
               </VerticalMenu>
             </Box>
             <div
