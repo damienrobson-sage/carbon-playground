@@ -52,9 +52,7 @@ function FormErrors() {
 
   return (
     <>
-      <title>Form Errors | Carbon Playground</title>
-
-      <h1>Form Errors</h1>
+      <h2>Form Errors</h2>
 
       <Form
         saveButton={

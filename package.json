@@ -15,7 +15,7 @@
     "@sage/design-tokens-fusion": "npm:@sage/design-tokens@^17.7.0",
     "ag-grid-community": "^36.3.0",
     "ag-grid-react": "^36.3.0",
-    "carbon-react": "^161.19.4",
+    "carbon-react": "^162.24.3",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.4",

@@ -1,0 +1,81 @@
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--container-action-txt-default);
+  font: var(--global-font-static-comp-regular-m);
+}
+
+.item > .tree {
+  margin-inline-start: calc(
+    var(--global-space-comp-l) + var(--global-size-2-xs)
+  );
+}
+
+.item > .tree > .item:last-child {
+  border-block-end: 0;
+}
+
+.toggle,
+.link,
+.label {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--global-space-comp-s);
+  width: 100%;
+  padding: var(--global-space-comp-s);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.toggle {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: var(--global-font-static-section-heading-s);
+  cursor: pointer;
+}
+
+.toggle:hover,
+.link:hover {
+  background-color: var(--container-action-bg-hover);
+}
+
+.toggle:focus-visible,
+.link:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid transparent;
+  box-shadow: var(--focus-shadow-default);
+}
+
+.icon {
+  display: inline-flex;
+  flex: 0 0 var(--global-size-2-xs);
+  align-items: center;
+  justify-content: center;
+  width: var(--global-size-2-xs);
+  height: var(--global-size-2-xs);
+  color: var(--container-action-icon-default);
+}
+
+.toggle[aria-expanded="true"] > .icon {
+  transform: rotate(90deg);
+}
+
+.link {
+  color: var(--link-typical-label-default);
+  text-decoration: underline;
+}
+
+.link:hover {
+  color: var(--link-typical-label-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon {
+    transition: transform 0.4s;
+  }
+}
