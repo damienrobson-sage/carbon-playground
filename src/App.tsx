@@ -1,10 +1,17 @@
+import {
+  useNavigate,
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+} from "react-router-dom";
 import Box from "carbon-react/esm/components/box";
 import Typography from "carbon-react/esm/components/typography";
+import useMediaQuery from "carbon-react/esm/hooks/useMediaQuery";
 import {
-  VerticalMenu,
-  VerticalMenuItem,
+  ResponsiveVerticalMenu,
+  ResponsiveVerticalMenuItem,
 } from "carbon-react/lib/components/vertical-menu";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 
 import BulkSelection from "./elements/BulkSelection";
 import CheckYourAnswers from "./elements/CheckYourAnswers";
@@ -42,7 +49,7 @@ const demos = [
 
 function Home() {
   return (
-    <>
+    <Box>
       <Typography variant="h2" mb={2}>
         Carbon Playground
       </Typography>
@@ -59,11 +66,39 @@ function Home() {
             </li>
           ))}
       </ul>
-    </>
+    </Box>
+  );
+}
+
+function NavMenu({ isMobile }: { isMobile: boolean }) {
+  const navigate = useNavigate();
+  const sortedDemos = [...demos].sort((a, b) => a.title.localeCompare(b.title));
+
+  return (
+    <ResponsiveVerticalMenu
+      height={isMobile ? undefined : "100vh"}
+      responsiveBreakpoint={768}
+    >
+      <ResponsiveVerticalMenuItem
+        id="carbon-playground"
+        label="Home"
+        onClick={() => navigate("/")}
+      />
+      {sortedDemos.map((demo) => (
+        <ResponsiveVerticalMenuItem
+          key={demo.to}
+          id={demo.to}
+          label={demo.title}
+          onClick={() => navigate(demo.to)}
+        />
+      ))}
+    </ResponsiveVerticalMenu>
   );
 }
 
 const App = () => {
+  const isMobile = useMediaQuery("(max-width: 768px)") ?? false;
+
   return (
     <main style={{ backgroundColor: "rgb(38,38,38)" }}>
       <title>Carbon Playground</title>
@@ -76,30 +111,12 @@ const App = () => {
         m={0}
       >
         <BrowserRouter>
-          <Box display="flex" gap={2} flexDirection={"row"}>
-            <Box height="100vh">
-              <VerticalMenu>
-                <Box width="100%" display="flex" justifyContent="center" py={2}>
-                  <Typography
-                    variant="h1"
-                    color="white"
-                    textDecoration="underline"
-                  >
-                    Carbon Playground
-                  </Typography>
-                </Box>
-                {demos
-                  .sort((a, b) => a.title.localeCompare(b.title))
-                  .map((demo) => (
-                    <VerticalMenuItem
-                      key={demo.to}
-                      title={demo.title}
-                      component={Link}
-                      to={demo.to}
-                    ></VerticalMenuItem>
-                  ))}
-              </VerticalMenu>
-            </Box>
+          <Box
+            display="flex"
+            gap={isMobile ? 0 : 2}
+            flexDirection={isMobile ? "column" : "row"}
+          >
+            <NavMenu isMobile={isMobile} />
             <div
               style={{
                 backgroundColor: "#ffffff",
@@ -108,7 +125,7 @@ const App = () => {
                 padding: "var(--spacing100)",
                 paddingTop: "var(--spacing200)",
                 paddingBottom: "var(--spacing200)",
-                width: "100%",
+                width: "96%",
               }}
             >
               <Routes>

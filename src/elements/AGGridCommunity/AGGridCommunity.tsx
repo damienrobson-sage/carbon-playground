@@ -830,6 +830,7 @@ function AGGridCommunity() {
           onGridReady={({ api }) => {
             gridApi.current = api;
           }}
+          singleClickEdit
           // Needed for mobile. Ensures all columns are rendered even if they are not visible in the viewport.
           suppressColumnVirtualisation
           ensureDomOrder
