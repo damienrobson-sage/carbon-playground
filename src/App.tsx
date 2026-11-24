@@ -18,6 +18,7 @@ import CheckYourAnswers from "./elements/CheckYourAnswers";
 import FormErrors from "./elements/FormErrors";
 import AGGridCommunity from "./elements/AGGridCommunity/AGGridCommunity";
 import TreeViewItemComponent from "./elements/TreeView/TreeView";
+import Timesheets from "./elements/Timesheets/Timesheets";
 
 const demos = [
   {
@@ -44,6 +45,11 @@ const demos = [
     title: "Tree View",
     to: "/tree-view",
     description: "Hierarchical, expandable tree of items.",
+  },
+  {
+    title: "Timesheets",
+    to: "/timesheets",
+    description: "Managing and viewing timesheets.",
   },
 ];
 
@@ -76,7 +82,7 @@ function NavMenu({ isMobile }: { isMobile: boolean }) {
 
   return (
     <ResponsiveVerticalMenu
-      height={isMobile ? undefined : "100vh"}
+      height={isMobile ? undefined : "100%"}
       responsiveBreakpoint={768}
     >
       <ResponsiveVerticalMenuItem
@@ -108,24 +114,31 @@ const App = () => {
         flexDirection="column"
         gap="var(--spacing100)"
         minWidth="320px"
+        height="100dvh"
         m={0}
       >
         <BrowserRouter>
           <Box
             display="flex"
-            gap={isMobile ? 0 : 2}
             flexDirection={isMobile ? "column" : "row"}
+            flex="1"
+            minHeight="0"
           >
             <NavMenu isMobile={isMobile} />
             <div
+              id="main-content"
               style={{
                 backgroundColor: "#ffffff",
                 border: "1px solid darkgray",
                 borderRadius: "var(--spacing100)",
-                padding: "var(--spacing100)",
+
                 paddingTop: "var(--spacing200)",
                 paddingBottom: "var(--spacing200)",
-                width: "96%",
+                flex: 1,
+                minWidth: 0,
+                minHeight: 0,
+                overflow: "auto",
+                boxSizing: "border-box",
               }}
             >
               <Routes>
@@ -140,6 +153,7 @@ const App = () => {
                   path="/ag-grid-community"
                   element={<AGGridCommunity />}
                 />
+                <Route path="/timesheets" element={<Timesheets />} />
                 <Route path="/tree-view" element={<TreeViewItemComponent />} />
               </Routes>
             </div>

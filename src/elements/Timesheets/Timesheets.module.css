@@ -1,0 +1,81 @@
+.accordionTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  width: 100%;
+  min-width: 0;
+  font: var(--global-font-static-section-heading-s);
+}
+
+.accordionTotal {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.daysContainer {
+  container: timesheet-days / inline-size;
+  margin: 16px 8px 24px;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 1rem;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.dayLabel {
+  font-weight: bold;
+}
+
+.entry {
+  min-width: 0;
+  width: 100%;
+  max-width: 10rem;
+}
+
+.fullscreen-controls {
+  display: flex;
+}
+
+.responsive-controls {
+  display: none;
+}
+
+.week-commencing {
+  width: 100%;
+}
+
+@media (max-width: 410px) {
+  .employeeButtonSuffix {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .fullscreen-controls {
+    display: none;
+  }
+
+  .responsive-controls {
+    display: flex;
+  }
+}
+
+/* Two columns need two 10rem fields and a 1rem gap. */
+@container timesheet-days (width < 21rem) {
+  .day {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: center;
+  }
+}
