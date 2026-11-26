@@ -1,0 +1,58 @@
+.container {
+  padding: 24px;
+}
+
+.scrollContainer {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table caption {
+  padding-bottom: 16px;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 12px;
+  border: 1px solid #b3b3b3;
+}
+
+.table th {
+  min-width: 140px;
+}
+
+/* Inset outlines keep adjacent cell indicators independent in the collapsed table. */
+.failsBoth {
+  outline: 4px solid #ff0000;
+  outline-offset: -2px;
+}
+
+.largeTextOnly {
+  outline: 4px solid #797906;
+  outline-offset: -2px;
+}
+
+.preview {
+  display: flow-root;
+  min-width: 120px;
+}
+
+.swatch {
+  height: 40px;
+  margin: 16px;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  white-space: nowrap;
+}

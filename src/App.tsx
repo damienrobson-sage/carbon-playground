@@ -13,12 +13,13 @@ import {
   ResponsiveVerticalMenuItem,
 } from "carbon-react/lib/components/vertical-menu";
 
+import AGGridCommunity from "./elements/AGGridCommunity/AGGridCommunity";
 import BulkSelection from "./elements/BulkSelection";
 import CheckYourAnswers from "./elements/CheckYourAnswers";
 import FormErrors from "./elements/FormErrors";
-import AGGridCommunity from "./elements/AGGridCommunity/AGGridCommunity";
-import TreeViewItemComponent from "./elements/TreeView/TreeView";
+import MobileColourSchemes from "./elements/MobileColourSchemes/MobileColourSchemes";
 import Timesheets from "./elements/Timesheets/Timesheets";
+import TreeViewItemComponent from "./elements/TreeView/TreeView";
 
 const demos = [
   {
@@ -50,6 +51,11 @@ const demos = [
     title: "Timesheets",
     to: "/timesheets",
     description: "Managing and viewing timesheets.",
+  },
+  {
+    title: "Mobile Colour Schemes",
+    to: "/mobile-colour-schemes",
+    description: "Exploring mobile colour schemes.",
   },
 ];
 
@@ -155,6 +161,10 @@ const App = () => {
                 />
                 <Route path="/timesheets" element={<Timesheets />} />
                 <Route path="/tree-view" element={<TreeViewItemComponent />} />
+                <Route
+                  path="/mobile-colour-schemes"
+                  element={<MobileColourSchemes />}
+                />
               </Routes>
             </div>
           </Box>
